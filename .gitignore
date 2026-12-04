@@ -19,3 +19,14 @@ nexus-backup-*.json
 .DS_Store
 Thumbs.db
 *.log
+
+# Экспорт истории чатов (сырые личные данные — никогда не коммитить)
+chat-export/
+conversations.json
+conversations.json.*
+*.7z
+*.7z.[0-9][0-9][0-9]
+
+# Результат scripts/import_chats.py. Репозиторий публичный: публиковать
+# осознанно, после просмотра, через `git add -f data/life/`
+data/life/
