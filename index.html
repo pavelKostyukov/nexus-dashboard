@@ -357,6 +357,19 @@ body::before{content:'';position:absolute;inset:0;background:
   .donut-wrap{flex-direction:column}
   .episode-card{flex-direction:column;align-items:flex-start}
 }
+
+/* ===== Подключённые дашборды ===== */
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.dash-card{display:flex;gap:12px;align-items:center;padding:12px;border-radius:12px;background:var(--surface2);border:1px solid var(--line);cursor:pointer;transition:all .2s;color:var(--text);text-align:left;font:inherit}
+.dash-card:hover{border-color:var(--blue);transform:translateY(-2px)}
+.dash-card-icon{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:19px;flex-shrink:0}
+.dash-card b{display:block;font-size:14px}
+.dash-card span{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.dash-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.dash-toolbar .dash-desc{color:var(--muted);font-size:13px;flex:1;min-width:200px}
+.dash-toolbar a,.dash-toolbar button{font:inherit;font-size:13px;padding:8px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--surface2);color:var(--text);text-decoration:none;cursor:pointer}
+.dash-toolbar a:hover,.dash-toolbar button:hover{border-color:var(--blue)}
+.dash-frame{width:100%;height:calc(100vh - 150px);min-height:480px;border:1px solid var(--line);border-radius:var(--r);background:#fff}
 </style>
 </head>
 <body>
@@ -380,6 +393,8 @@ body::before{content:'';position:absolute;inset:0;background:
       <div class="nav-item" data-view="ozon"><span class="nav-icon">📦</span>Товарка / Ozon</div>
       <div class="nav-item" data-view="health"><span class="nav-icon">❤️</span>Здоровье</div>
       <div class="nav-item" data-view="family"><span class="nav-icon">👨‍👩‍👧</span>Семья</div>
+      <div class="nav-section">Мои дашборды</div>
+      <div id="dashNav"></div>
       <div class="nav-section">Система</div>
       <div class="nav-item" data-view="settings"><span class="nav-icon">⚙️</span>Настройки</div>
     </nav>
@@ -416,6 +431,10 @@ body::before{content:'';position:absolute;inset:0;background:
           </div>
         </div>
 
+        <div class="card" style="margin-bottom:12px">
+          <div class="card-head"><div class="card-title"><span class="emoji">🧭</span>Мои дашборды</div></div>
+          <div class="dash-grid" id="dashGrid"></div>
+        </div>
         <div class="kpi-grid" id="kpiGrid">
     <div class="kpi" style="--kpi-color:#4f8cff">
       <div class="kpi-head"><span class="kpi-label">Активных проектов</span><div class="kpi-icon">📁</div></div>
@@ -521,6 +540,16 @@ body::before{content:'';position:absolute;inset:0;background:
             </div>
           </div>
         </div>
+      </section>
+
+      <!-- ПОДКЛЮЧЁННЫЙ ДАШБОРД -->
+      <section class="view" id="view-dash">
+        <div class="dash-toolbar">
+          <div class="dash-desc" id="dashDesc"></div>
+          <button type="button" id="dashReload">↻ Обновить</button>
+          <a id="dashOpen" href="#" target="_blank" rel="noopener">↗ Открыть отдельно</a>
+        </div>
+        <iframe class="dash-frame" id="dashFrame" title="Дашборд"></iframe>
       </section>
 
       <!-- PROJECTS / KANBAN -->
@@ -975,12 +1004,42 @@ function beep(){
 // ============ NAVIGATION ============
 const VIEW_TITLES = {overview:'Обзор',projects:'Проекты и задачи',studio:'YouTube Студия',agents:'AI Агенты',finance:'Финансы',ozon:'Товарка / Ozon',health:'Здоровье',family:'Семья',settings:'Настройки'};
 
+// Другие дашборды на GitHub Pages. Чтобы добавить новый, допишите строку сюда.
+const DASHBOARDS = [
+  {id:'kompas',     icon:'🧭', color:'#4f8cff', title:'Компас целей',      desc:'Цели и саморазвитие',            url:'https://pavelkostyukov.github.io/kompas/'},
+  {id:'capital',    icon:'💹', color:'#34d399', title:'Капитал → 40 млн',  desc:'Счета, бумаги, купоны, прогноз', url:'https://pavelkostyukov.github.io/capital/'},
+  {id:'healthquest',icon:'🩺', color:'#f87171', title:'HealthQuest',       desc:'Здоровье: карта тела, лечение',  url:'https://pavelkostyukov.github.io/healthquest/'},
+  {id:'vedmak',     icon:'⚔️', color:'#a855f7', title:'Журнал героя 2027', desc:'План развития 2027–2031',        url:'https://pavelkostyukov.github.io/vedmak/'},
+  {id:'q30',        icon:'🚗', color:'#fbbf24', title:'Infiniti Q30',      desc:'Машина: обслуживание и ремонт',  url:'https://pavelkostyukov.github.io/q30/'},
+  {id:'tribe',      icon:'🔥', color:'#fb923c', title:'Tribe',             desc:'Состояние проекта и стратегия',  url:'https://pavelkostyukov.github.io/tribe-dashboard/'}
+];
+const getDash = view => (typeof view==='string' && view.startsWith('dash-')) ? DASHBOARDS.find(d=>'dash-'+d.id===view) : null;
+
+function renderDashLinks(){
+  $('#dashNav').innerHTML = DASHBOARDS.map(d=>`<div class="nav-item" data-view="dash-${d.id}"><span class="nav-icon">${d.icon}</span>${d.title}</div>`).join('');
+  $('#dashGrid').innerHTML = DASHBOARDS.map(d=>`
+    <button type="button" class="dash-card" data-goto="dash-${d.id}">
+      <div class="dash-card-icon" style="background:${d.color}22;color:${d.color}">${d.icon}</div>
+      <div><b>${d.title}</b><span>${d.desc}</span></div>
+    </button>`).join('');
+}
+
+function showDash(d){
+  const frame = $('#dashFrame');
+  if(frame.dataset.src!==d.url){frame.dataset.src=d.url;frame.src=d.url}
+  $('#dashDesc').textContent = d.desc;
+  $('#dashOpen').href = d.url;
+}
+
 function switchView(view){
+  if(!VIEW_TITLES[view] && !getDash(view)) view = 'overview';
   state.view = view;
+  const dash = getDash(view);
   $$('.view').forEach(v=>v.classList.remove('active'));
-  $('#view-'+view).classList.add('active');
+  $('#view-'+(dash?'dash':view)).classList.add('active');
   $$('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.view===view));
-  $('#pageTitle').textContent = VIEW_TITLES[view];
+  $('#pageTitle').textContent = dash ? dash.title : VIEW_TITLES[view];
+  if(dash) showDash(dash);
   $('#sidebar').classList.remove('open');
   saveState();
   if(view==='overview') renderOverview();
@@ -1701,6 +1760,8 @@ function init(){
   $('#todayMonth').textContent = now.toLocaleDateString('ru-RU',{month:'long',year:'numeric'});
 
   // Nav
+  renderDashLinks();
+  $('#dashReload').addEventListener('click',()=>{const f=$('#dashFrame');f.src=f.dataset.src||'about:blank'});
   $$('.nav-item').forEach(n=>n.addEventListener('click',()=>{
     switchView(n.dataset.view);
     $('#sidebar').classList.remove('open');
