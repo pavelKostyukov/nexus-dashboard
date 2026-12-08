@@ -128,6 +128,12 @@
     .family-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }.care-person { padding: 20px; }.person-head { display: flex; align-items: center; gap: 11px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }.person-avatar { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; color: #1d4ed8; background: var(--blue-soft); font-size: 16px; font-weight: 800; }.person-name { font-size: 15px; font-weight: 720; }.person-meta { margin-top: 2px; color: var(--muted); font-size: 11px; }.care-list { margin-top: 13px; }.care-row { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 9px; margin-top: 7px; padding: 11px 10px; border-radius: 8px; background: var(--surface-soft); }.care-icon { color: var(--muted); text-align: center; font-size: 14px; }.care-title { font-size: 12px; font-weight: 610; }.timeline-entry { position: relative; padding: 0 0 16px 18px; border-left: 2px solid var(--line); }.timeline-entry:last-child { padding-bottom: 0; }.timeline-entry::before { content:''; position:absolute; left:-5px; top:4px; width:8px; height:8px; border-radius:50%; background: var(--blue); }.timeline-entry.urgent::before { background: var(--red); }.timeline-date { color: var(--muted); font-size: 10px; }.timeline-title { margin-top:2px; font-size: 12px; font-weight: 650; }.timeline-text { margin-top:2px; color: var(--muted); font-size: 11px; }.archive-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }.archive-stat { padding: 13px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-soft); }.archive-stat b { display:block; font-size: 20px; letter-spacing: -.03em; }.archive-stat span { display:block; margin-top:2px; color:var(--muted); font-size: 10px; }.document-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line); }.document-row:last-child { border-bottom:0; padding-bottom:0; }.document-title { font-size: 12px; font-weight: 640; }.document-meta { margin-top:2px; color:var(--muted); font-size: 10px; }
     @media (max-width: 1120px) { .stat-grid { grid-template-columns: repeat(2,1fr); }.dashboard-grid,.two-col { grid-template-columns: 1fr; }.goal-grid { grid-template-columns: repeat(2,1fr); } }
     @media (max-width: 800px) { .app { display: block; }.sidebar { transform: translateX(-100%); transition: transform .2s ease; }.sidebar.open { transform: translateX(0); box-shadow: 15px 0 30px rgba(16,24,40,.25); }.main { display: block; }.topbar { height: 60px; padding: 0 16px; }.mobile-menu { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid var(--line); border-radius: 7px; background: #fff; }.topbar-date { display: none; }.content { padding: 23px 16px 35px; }.page-intro { display: block; }.today-focus { margin-top: 15px; }.board { grid-template-columns: repeat(4, 244px); }.goal-row { grid-template-columns: 1fr 65px 44px; gap: 8px; }.goal-grid,.three-col,.family-grid { grid-template-columns: 1fr; }.archive-summary { grid-template-columns: 1fr; }.hide-mobile { display: none; } }
+    /* Подключённые дашборды */
+    .dash-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .dash-toolbar .dash-desc { flex: 1; min-width: 200px; color: var(--muted); font-size: 13px; }
+    .dash-toolbar a.btn { text-decoration: none; }
+    .dash-frame { display: block; width: 100%; height: calc(100vh - 160px); min-height: 480px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; box-shadow: var(--shadow); }
+    @media (max-width: 800px) { .dash-frame { height: calc(100vh - 140px); } }
   </style>
 </head>
 <body>
@@ -144,6 +150,8 @@
         <button class="nav-item" data-view="health"><span class="nav-icon">+</span>Здоровье</button>
         <button class="nav-item" data-view="family"><span class="nav-icon">♥</span>Семья</button>
         <button class="nav-item" data-view="projects"><span class="nav-icon">□</span>Проекты</button>
+        <div class="nav-label">Мои дашборды</div>
+        <div id="dashNav"></div>
         <div class="nav-label">Система</div>
         <button class="nav-item" data-view="review"><span class="nav-icon">↗</span>Недельный обзор</button>
       </nav>
@@ -212,6 +220,15 @@
         <section class="view" id="view-projects">
           <div class="page-intro"><div><div class="eyebrow">Проекты</div><h1>Портфель направлений</h1><p class="lead">Не более нескольких активных направлений одновременно. Остальное — в очередь или на паузу.</p></div></div>
           <div class="goal-grid" id="projectsGrid"></div>
+        </section>
+
+        <section class="view" id="view-dash">
+          <div class="dash-toolbar">
+            <div class="dash-desc" id="dashDesc"></div>
+            <button class="btn" type="button" id="dashReload">↻ Обновить</button>
+            <a class="btn" id="dashOpen" href="#" target="_blank" rel="noopener">↗ Открыть отдельно</a>
+          </div>
+          <iframe class="dash-frame" id="dashFrame" title="Дашборд"></iframe>
         </section>
 
         <section class="view" id="view-review">
@@ -311,12 +328,34 @@
     function toast(text) { const el=$('#toast'); el.textContent=text; el.classList.add('show'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>el.classList.remove('show'),2800); }
     function valueOr(value, fallback='—') { return value === undefined || value === null || value === '' ? fallback : value; }
 
+    // Другие дашборды на GitHub Pages. Чтобы добавить новый, допишите строку сюда.
+    const DASHBOARDS = [
+      { id:'kompas',      icon:'◈', title:'Компас целей',      desc:'Цели и саморазвитие',            url:'https://pavelkostyukov.github.io/kompas/' },
+      { id:'capital',     icon:'₽', title:'Капитал → 40 млн',  desc:'Счета, бумаги, купоны, прогноз', url:'https://pavelkostyukov.github.io/capital/' },
+      { id:'healthquest', icon:'✚', title:'HealthQuest',       desc:'Здоровье: карта тела, лечение',  url:'https://pavelkostyukov.github.io/healthquest/' },
+      { id:'vedmak',      icon:'⚔', title:'Журнал героя 2027', desc:'План развития 2027–2031',        url:'https://pavelkostyukov.github.io/vedmak/' },
+      { id:'q30',         icon:'◉', title:'Infiniti Q30',      desc:'Машина: обслуживание и ремонт',  url:'https://pavelkostyukov.github.io/q30/' },
+      { id:'tribe',       icon:'▲', title:'Tribe',             desc:'Состояние проекта и стратегия',  url:'https://pavelkostyukov.github.io/tribe-dashboard/' }
+    ];
+    const getDash = view => (typeof view==='string' && view.startsWith('dash-')) ? DASHBOARDS.find(d=>'dash-'+d.id===view) : null;
+    function renderDashNav() {
+      $('#dashNav').innerHTML=DASHBOARDS.map(d=>`<button class="nav-item" data-view="dash-${d.id}"><span class="nav-icon">${d.icon}</span>${escapeHTML(d.title)}</button>`).join('');
+    }
+    function showDash(d) {
+      const frame=$('#dashFrame');
+      if(frame.dataset.src!==d.url){frame.dataset.src=d.url;frame.src=d.url;}
+      $('#dashDesc').textContent=d.desc;
+      $('#dashOpen').href=d.url;
+    }
+
     function switchView(view) {
+      const dash=getDash(view);
       state.view=view;
-      $$('.view').forEach(el=>el.classList.toggle('active', el.id==='view-'+view));
+      $$('.view').forEach(el=>el.classList.toggle('active', el.id==='view-'+(dash?'dash':view)));
       $$('.nav-item').forEach(el=>el.classList.toggle('active', el.dataset.view===view));
-      $('#topbarTitle').textContent={overview:'Главная',tasks:'Задачи',goals:'Цели',finance:'Финансы',health:'Здоровье',family:'Семья',projects:'Проекты',review:'Недельный обзор'}[view];
+      $('#topbarTitle').textContent=dash?dash.title:{overview:'Главная',tasks:'Задачи',goals:'Цели',finance:'Финансы',health:'Здоровье',family:'Семья',projects:'Проекты',review:'Недельный обзор'}[view];
       $('#sidebar').classList.remove('open');
+      if(dash){showDash(dash);return;}
       render();
     }
 
@@ -460,6 +499,8 @@
 
     function init() {
       $('#currentDate').textContent=new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+      renderDashNav();
+      $('#dashReload').onclick=()=>{const f=$('#dashFrame');f.src=f.dataset.src||'about:blank';};
       $$('.nav-item').forEach(el=>el.onclick=()=>switchView(el.dataset.view));
       $$('#addTaskButton, #addTaskButtonTwo').forEach(el=>el.onclick=()=>openTaskModal());
       $$('.link-button[data-goto]').forEach(el=>el.onclick=()=>switchView(el.dataset.goto));
