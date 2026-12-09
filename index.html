@@ -129,11 +129,19 @@
     @media (max-width: 1120px) { .stat-grid { grid-template-columns: repeat(2,1fr); }.dashboard-grid,.two-col { grid-template-columns: 1fr; }.goal-grid { grid-template-columns: repeat(2,1fr); } }
     @media (max-width: 800px) { .app { display: block; }.sidebar { transform: translateX(-100%); transition: transform .2s ease; }.sidebar.open { transform: translateX(0); box-shadow: 15px 0 30px rgba(16,24,40,.25); }.main { display: block; }.topbar { height: 60px; padding: 0 16px; }.mobile-menu { display: grid; width: 34px; height: 34px; place-items: center; border: 1px solid var(--line); border-radius: 7px; background: #fff; }.topbar-date { display: none; }.content { padding: 23px 16px 35px; }.page-intro { display: block; }.today-focus { margin-top: 15px; }.board { grid-template-columns: repeat(4, 244px); }.goal-row { grid-template-columns: 1fr 65px 44px; gap: 8px; }.goal-grid,.three-col,.family-grid { grid-template-columns: 1fr; }.archive-summary { grid-template-columns: 1fr; }.hide-mobile { display: none; } }
     /* Подключённые дашборды */
-    .dash-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
-    .dash-toolbar .dash-desc { flex: 1; min-width: 200px; color: var(--muted); font-size: 13px; }
-    .dash-toolbar a.btn { text-decoration: none; }
-    .dash-frame { display: block; width: 100%; height: calc(100vh - 160px); min-height: 480px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; box-shadow: var(--shadow); }
-    @media (max-width: 800px) { .dash-frame { height: calc(100vh - 140px); } }
+    .dash-actions { display: none; align-items: center; gap: 8px; }
+    .dash-actions .dash-desc { color: var(--muted); font-size: 12px; margin-right: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dash-actions a.btn { text-decoration: none; }
+    .dash-frame { display: block; width: 100%; height: calc(100vh - 68px); border: 0; background: #fff; }
+    /* Режим дашборда: окно занимает всю рабочую область, кнопки переезжают в шапку */
+    body.dash-mode { overflow: hidden; }
+    body.dash-mode .content { max-width: none; padding: 0; }
+    body.dash-mode .view.active { animation: none; }
+    body.dash-mode .dash-actions { display: flex; min-width: 0; }
+    body.dash-mode .topbar-date, body.dash-mode #exportButton, body.dash-mode #addTaskButton { display: none; }
+    body.dash-mode .topbar-title { flex: 1; }
+    .dash-frame:fullscreen { width: 100vw; height: 100vh; }
+    @media (max-width: 800px) { .dash-frame { height: calc(100vh - 60px); } .dash-actions .dash-desc { display: none; } }
   </style>
 </head>
 <body>
@@ -163,6 +171,12 @@
         <button class="mobile-menu" id="menuButton" aria-label="Открыть меню">☰</button>
         <div class="topbar-title" id="topbarTitle">Главная</div>
         <div class="topbar-date" id="currentDate"></div>
+        <div class="dash-actions" id="dashActions">
+          <span class="dash-desc" id="dashDesc"></span>
+          <button class="btn" type="button" id="dashReload" title="Обновить">↻<span class="hide-mobile">&nbsp;Обновить</span></button>
+          <a class="btn" id="dashOpen" href="#" target="_blank" rel="noopener" title="Открыть отдельно">↗<span class="hide-mobile">&nbsp;Открыть отдельно</span></a>
+          <button class="btn primary" type="button" id="dashFullscreen" title="На весь экран (Esc — выйти)">⛶<span class="hide-mobile">&nbsp;На весь экран</span></button>
+        </div>
         <button class="btn hide-mobile" id="exportButton">Экспорт</button>
         <button class="btn primary" id="addTaskButton">+ Задача</button>
       </header>
@@ -223,12 +237,7 @@
         </section>
 
         <section class="view" id="view-dash">
-          <div class="dash-toolbar">
-            <div class="dash-desc" id="dashDesc"></div>
-            <button class="btn" type="button" id="dashReload">↻ Обновить</button>
-            <a class="btn" id="dashOpen" href="#" target="_blank" rel="noopener">↗ Открыть отдельно</a>
-          </div>
-          <iframe class="dash-frame" id="dashFrame" title="Дашборд"></iframe>
+          <iframe class="dash-frame" id="dashFrame" title="Дашборд" allowfullscreen></iframe>
         </section>
 
         <section class="view" id="view-review">
@@ -353,6 +362,7 @@
       state.view=view;
       $$('.view').forEach(el=>el.classList.toggle('active', el.id==='view-'+(dash?'dash':view)));
       $$('.nav-item').forEach(el=>el.classList.toggle('active', el.dataset.view===view));
+      document.body.classList.toggle('dash-mode', !!dash);
       $('#topbarTitle').textContent=dash?dash.title:{overview:'Главная',tasks:'Задачи',goals:'Цели',finance:'Финансы',health:'Здоровье',family:'Семья',projects:'Проекты',review:'Недельный обзор'}[view];
       $('#sidebar').classList.remove('open');
       if(dash){showDash(dash);return;}
@@ -501,6 +511,7 @@
       $('#currentDate').textContent=new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
       renderDashNav();
       $('#dashReload').onclick=()=>{const f=$('#dashFrame');f.src=f.dataset.src||'about:blank';};
+      $('#dashFullscreen').onclick=()=>{const f=$('#dashFrame');(f.requestFullscreen||f.webkitRequestFullscreen||(()=>{})).call(f);};
       $$('.nav-item').forEach(el=>el.onclick=()=>switchView(el.dataset.view));
       $$('#addTaskButton, #addTaskButtonTwo').forEach(el=>el.onclick=()=>openTaskModal());
       $$('.link-button[data-goto]').forEach(el=>el.onclick=()=>switchView(el.dataset.goto));
